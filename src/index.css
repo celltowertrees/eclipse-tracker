@@ -1,122 +1,4 @@
-/* ==========================================================================
-   Eclipse Tracker — theme
-   Every color, size and font used by the UI *and the map overlays* is a
-   custom property below. Override any of them (here or in a later
-   stylesheet) to re-theme the app. Light values live in :root; dark values
-   are applied automatically from the browser's prefers-color-scheme.
-   Map-related tokens (--map-*) are read by JavaScript when the map loads
-   and whenever the color scheme changes.
-   ========================================================================== */
-
-:root {
-  color-scheme: light dark;
-
-  /* ---- Surfaces & text ---- */
-  --color-bg: #ffffff; /* page / map backdrop */
-  --color-surface: #f5f5f5; /* sidebar */
-  --color-surface-raised: #ffffff; /* cards, inputs, timeline */
-  --color-border: #d6d6d6;
-  --color-border-strong: #a8a8a8; /* hover / focus */
-  --color-text: #1c1c1c;
-  --color-text-muted: #6e6e6e;
-  --color-accent: #1c1c1c; /* links, slider thumb, active states */
-  --color-on-accent: #ffffff; /* text on accent / badge backgrounds */
-
-  /* ---- Eclipse semantics (UI + map) ---- */
-  --color-total: #b5473d;
-  --color-annular: #a88432;
-  --color-hybrid: #7c5ea3;
-  --color-partial: #4a7ea6;
-  --color-highlight-mix: 10%; /* tint strength for verdict backgrounds */
-
-  /* ---- Map overlays ---- */
-  --map-style: 'https://tiles.openfreemap.org/styles/positron';
-  --map-font: 'Noto Sans Regular';
-  --map-backdrop: #e9e9e9; /* space behind the globe */
-  --map-sky: #e9e9e9;
-  --map-horizon: #cfd6dd;
-  --map-path-opacity: 0.3;
-  --map-limit-width: 2;
-  --map-central-width: 1.4;
-  --map-zone-opacity: 0.06;
-  --map-zone-line-width: 2;
-  --map-isoline-width: 1.6;
-  --map-penumbra: #000000;
-  --map-penumbra-opacity: 0.16;
-  --map-umbra: #000000;
-  --map-umbra-opacity: 0.7;
-  --map-terminator: #8a8a8a;
-  --map-label: #1c1c1c;
-  --map-label-halo: #ffffff;
-  --map-marker: #ffffff;
-  --map-marker-stroke: #1c1c1c;
-  --map-greatest: #1c1c1c;
-  --map-control-icon-filter: none;
-
-  /* ---- Typography ---- */
-  --font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-  --font-size-xs: 11px;
-  --font-size-sm: 12px;
-  --font-size-base: 14px;
-  --font-size-lg: 16px;
-  --font-size-xl: 18px;
-  --font-weight-normal: 400;
-  --font-weight-medium: 500;
-  --font-weight-bold: 600;
-  --line-height: 1.45;
-  --letter-spacing-caps: 0.08em;
-
-  /* ---- Spacing & shape ---- */
-  --space-1: 4px;
-  --space-2: 8px;
-  --space-3: 12px;
-  --space-4: 16px;
-  --space-5: 20px;
-  --border-width: 1px;
-  --radius: 0; /* applied to every rounded element */
-  --shadow: none;
-  --control-height: 34px;
-  --sidebar-width: 380px;
-  --transition: 120ms ease;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --color-bg: #121212;
-    --color-surface: #1a1a1a;
-    --color-surface-raised: #222222;
-    --color-border: #353535;
-    --color-border-strong: #5c5c5c;
-    --color-text: #ebebeb;
-    --color-text-muted: #9a9a9a;
-    --color-accent: #ebebeb;
-    --color-on-accent: #121212;
-
-    --color-total: #d9776d;
-    --color-annular: #d1b06a;
-    --color-hybrid: #a98cd0;
-    --color-partial: #7ea8c9;
-    --color-highlight-mix: 14%;
-
-    --map-style: 'https://tiles.openfreemap.org/styles/dark';
-    --map-backdrop: #0e0e0e;
-    --map-sky: #0e0e0e;
-    --map-horizon: #2a2f36;
-    --map-path-opacity: 0.35;
-    --map-zone-opacity: 0.08;
-    --map-penumbra: #000000;
-    --map-penumbra-opacity: 0.35;
-    --map-umbra: #000000;
-    --map-umbra-opacity: 0.8;
-    --map-terminator: #8a8a8a;
-    --map-label: #ebebeb;
-    --map-label-halo: #121212;
-    --map-marker: #ebebeb;
-    --map-marker-stroke: #121212;
-    --map-greatest: #ebebeb;
-    --map-control-icon-filter: invert(1);
-  }
-}
+@import './styles/tokens.css';
 
 /* ==========================================================================
    Base
@@ -126,7 +8,6 @@
 *::before,
 *::after {
   box-sizing: border-box;
-  border-radius: var(--radius);
 }
 
 html,
@@ -255,6 +136,7 @@ input {
   background-repeat: no-repeat;
   color: var(--color-text);
   border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius);
   padding: 0 var(--space-5) 0 var(--space-2);
   cursor: pointer;
   transition: border-color var(--transition);
@@ -270,6 +152,7 @@ input {
   height: var(--control-height);
   background: var(--color-surface-raised);
   border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius);
   padding: 0 var(--space-3);
   cursor: pointer;
   transition: border-color var(--transition);
@@ -323,6 +206,7 @@ input {
   font-size: var(--font-size-sm);
   padding: 3px var(--space-2) 3px 6px;
   border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius);
   background: var(--color-surface-raised);
   cursor: pointer;
 }
@@ -341,6 +225,7 @@ input {
   width: 11px;
   height: 11px;
   border: var(--border-width) solid var(--chip-color);
+  border-radius: var(--radius);
   background: transparent;
   cursor: pointer;
 }
@@ -352,6 +237,7 @@ input {
 .card {
   background: var(--color-surface-raised);
   border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius);
   box-shadow: var(--shadow);
   padding: var(--space-3) var(--space-4);
   display: flex;
@@ -383,6 +269,7 @@ input {
   text-transform: uppercase;
   letter-spacing: var(--letter-spacing-caps);
   padding: 2px var(--space-2);
+  border-radius: var(--radius);
   color: var(--color-on-accent);
   background: var(--color-text);
 }
@@ -421,6 +308,7 @@ input {
   margin: 0;
   padding: var(--space-2) var(--space-3);
   border-left: 3px solid var(--verdict-color);
+  border-radius: var(--radius);
   background: color-mix(in srgb, var(--verdict-color) var(--color-highlight-mix), transparent);
 }
 .verdict--total {
@@ -481,6 +369,7 @@ input {
   background: transparent;
   border: var(--border-width) solid transparent;
   border-bottom-color: var(--color-border);
+  border-radius: var(--radius);
   padding: var(--space-2);
   cursor: pointer;
 }
@@ -595,8 +484,24 @@ input {
   height: 14px;
   background: var(--color-accent);
   border: 2px solid var(--color-surface-raised);
+  border-radius: var(--radius);
   outline: var(--border-width) solid var(--color-accent);
   cursor: pointer;
+}
+
+.map-error {
+  position: absolute;
+  top: var(--space-4);
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: 480px;
+  padding: var(--space-2) var(--space-3);
+  background: color-mix(in srgb, var(--color-surface-raised) 96%, transparent);
+  border: var(--border-width) solid var(--color-total);
+  border-radius: var(--radius);
+  font-size: var(--font-size-sm);
+  color: var(--color-text);
+  z-index: 2;
 }
 
 .timeline {
@@ -613,6 +518,7 @@ input {
   background: color-mix(in srgb, var(--color-surface-raised) 94%, transparent);
   backdrop-filter: blur(6px);
   border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius);
   box-shadow: var(--shadow);
 }
 .timeline--loading {

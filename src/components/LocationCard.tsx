@@ -20,7 +20,8 @@ export default function LocationCard() {
   const pin = useStore((s) => s.pin)
   const selected = useStore((s) => s.selected)
   const geometry = useStore((s) => s.geometry)
-  const { setPin, flyTo } = useStore.getState()
+  const setPin = useStore((s) => s.setPin)
+  const flyTo = useStore((s) => s.flyTo)
 
   const info = useMemo(() => {
     if (!pin || !selected) return null
@@ -105,7 +106,7 @@ export default function LocationCard() {
               <Row label="Partial ends" c={lc.c4} tz={tz} />
             </tbody>
           </table>
-          {[lc.c1, lc.max, lc.c4].some((c) => c && c.alt < 0) && (
+          {[lc.c1, lc.c2, lc.max, lc.c3, lc.c4].some((c) => c && c.alt < 0) && (
             <p className="muted small">Greyed rows happen with the Sun below the horizon.</p>
           )}
         </>

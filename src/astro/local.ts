@@ -1,11 +1,8 @@
 // Local circumstances of a solar eclipse for an observer, from Besselian elements
 // (Explanatory Supplement ch. 8; Meeus, "Elements of Solar Eclipses").
 
-import { elementsAt, tToUtcMs, type BesselianElements } from './besselian'
+import { DEG, RAD, elementsAt, tToUtcMs, type BesselianElements } from './besselian'
 import { makeObserver, observerFundamental, type Observer } from './earth'
-
-const RAD = Math.PI / 180
-const DEG = 180 / Math.PI
 
 export type LocalType = 'none' | 'partial' | 'annular' | 'total'
 
@@ -85,6 +82,7 @@ function solveContact(e: BesselianElements, o: Observer, tStart: number, which: 
   for (let i = 0; i < 30; i++) {
     const L = Math.abs(which === 'L1' ? s.L1 : s.L2)
     const n = Math.sqrt(s.n2)
+    if (L === 0 || n === 0) return null
     const S = (s.a * s.v - s.u * s.b) / (n * L)
     if (Math.abs(S) > 1) return null
     const tau = sign * (L / n) * Math.sqrt(1 - S * S) - (s.u * s.a + s.v * s.b) / s.n2
@@ -101,9 +99,10 @@ export function obscuration(ratio: number, dist: number): number {
   const c = dist
   if (c >= 1 + r) return 0
   if (c <= Math.abs(1 - r)) return r >= 1 ? 1 : r * r
-  const a1 = r * r * Math.acos((c * c + r * r - 1) / (2 * c * r))
-  const a2 = Math.acos((c * c + 1 - r * r) / (2 * c))
-  const a3 = 0.5 * Math.sqrt((-c + r + 1) * (c + r - 1) * (c - r + 1) * (c + r + 1))
+  const clampUnit = (v: number) => Math.max(-1, Math.min(1, v))
+  const a1 = r * r * Math.acos(clampUnit((c * c + r * r - 1) / (2 * c * r)))
+  const a2 = Math.acos(clampUnit((c * c + 1 - r * r) / (2 * c)))
+  const a3 = 0.5 * Math.sqrt(Math.max(0, (-c + r + 1) * (c + r - 1) * (c - r + 1) * (c + r + 1)))
   return (a1 + a2 - a3) / Math.PI
 }
 

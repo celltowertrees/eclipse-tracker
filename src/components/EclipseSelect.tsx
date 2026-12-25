@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { KIND_LABEL } from '../lib/format'
+import { KIND_LABEL, utcDateShort } from '../lib/format'
 import { useStore } from '../store'
 
 export default function EclipseSelect() {
@@ -10,10 +10,18 @@ export default function EclipseSelect() {
 
   const list = useMemo(() => (catalog?.eclipses ?? []).filter((e) => kinds[e.kind] || e.id === selected?.id), [catalog, kinds, selected])
   const byDecade = useMemo(() => {
-    const groups = new Map<string, typeof list>()
+    const groups = new Map<string, { id: string; label: string }[]>()
     for (const e of list) {
       const decade = `${e.id.slice(0, 3)}0s`
-      groups.set(decade, [...(groups.get(decade) ?? []), e])
+      let group = groups.get(decade)
+      if (!group) {
+        group = []
+        groups.set(decade, group)
+      }
+      group.push({
+        id: e.id,
+        label: `${utcDateShort(Date.parse(`${e.id}T00:00:00Z`))} — ${KIND_LABEL[e.kind]}`,
+      })
     }
     return [...groups]
   }, [list])
@@ -36,11 +44,9 @@ export default function EclipseSelect() {
         <select id="eclipse-select" className="select" value={selected?.id ?? ''} onChange={(ev) => void select(ev.target.value)}>
           {byDecade.map(([decade, items]) => (
             <optgroup key={decade} label={decade}>
-              {items.map((e) => (
-                <option key={e.id} value={e.id}>
-                  {new Date(`${e.id}T00:00:00Z`).toLocaleDateString('en-GB', { timeZone: 'UTC', day: '2-digit', month: 'short', year: 'numeric' })}
-                  {' — '}
-                  {KIND_LABEL[e.kind]}
+              {items.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.label}
                 </option>
               ))}
             </optgroup>

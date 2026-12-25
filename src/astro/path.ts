@@ -40,6 +40,7 @@ function limitPoint(e: BesselianElements, E: ElementsAt, el: Ellipsoid, side: 1 
     const a = E.dx - dxi
     const b = E.dy - deta
     const n = Math.hypot(a, b)
+    if (n === 0) return null
     const L = Math.abs(E.l2 - zeta * e.tanf2)
     xi = E.x - (side * L * b) / n
     eta = E.y + (side * L * a) / n
@@ -65,13 +66,17 @@ function runs<T>(items: (T | null)[]): T[][] {
   return out
 }
 
-export function computePath(e: BesselianElements): EclipsePath {
+export function computePath(e: BesselianElements, umbraRange?: [number, number] | null): EclipsePath {
+  if (umbraRange === null) return { central: [], north: [], south: [], polygons: [] }
+  const tStart = umbraRange ? Math.max(-4, umbraRange[0] - 0.05) : -4
+  const tEnd = umbraRange ? Math.min(4, umbraRange[1] + 0.05) : 4
+
   const central: (CentralPoint | null)[] = []
   const north: (LonLat | null)[] = []
   const south: (LonLat | null)[] = []
   const both: ({ n: LonLat; s: LonLat } | null)[] = []
 
-  for (let t = -4; t <= 4; t += DT) {
+  for (let t = tStart; t <= tEnd; t += DT) {
     const E = elementsAt(e, t)
     const el = ellipsoidFor(E)
     const c = fundamentalToGeo(E, el, E.x, E.y, e.deltaT)

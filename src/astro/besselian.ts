@@ -33,7 +33,8 @@ export interface ElementsAt {
   dmu: number // radians per hour
 }
 
-const RAD = Math.PI / 180
+export const RAD = Math.PI / 180
+export const DEG = 180 / Math.PI
 
 function poly(c: number[], t: number): number {
   let v = 0

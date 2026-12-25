@@ -1,13 +1,11 @@
 // Conversions between the fundamental plane and geodetic coordinates on the
 // Earth ellipsoid (Explanatory Supplement to the Astronomical Almanac, ch. 8).
 
-import type { ElementsAt } from './besselian'
+import { DEG, RAD, type ElementsAt } from './besselian'
 
 export const E2 = 0.00669438 // eccentricity² of the Earth ellipsoid
 export const B_A = Math.sqrt(1 - E2) // polar/equatorial axis ratio ≈ 0.99664719
 const EQUATORIAL_RADIUS_M = 6378137
-const RAD = Math.PI / 180
-const DEG = 180 / Math.PI
 
 /** Longitude correction (degrees) from the ephemeris meridian to the UT-based meridian. */
 export function ephemerisLonCorrection(deltaT: number): number {

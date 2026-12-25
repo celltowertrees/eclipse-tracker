@@ -1,4 +1,4 @@
-// Reads the map-related design tokens from the CSS custom properties in index.css,
+// Reads the map-related design tokens from the CSS custom properties in styles/tokens.css,
 // so the map overlays follow the same theme (and light/dark scheme) as the UI.
 
 export interface MapTheme {

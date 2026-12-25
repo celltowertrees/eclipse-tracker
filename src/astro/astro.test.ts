@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { utcMsToT } from './besselian'
 import type { Catalog } from './catalog'
 import { haversineKm } from './earth'
-import { localCircumstances } from './local'
+import { localCircumstances, obscuration } from './local'
 import { centralAt, centralSegments, computePath, limitAt } from './path'
 import { computePartialZone } from './partialZone'
 import { contactRange, shadowOutline } from './shadow'
@@ -125,8 +125,29 @@ describe('shadow outlines and partial zone', () => {
   })
 
   it('computes a visibility zone and isolines', () => {
-    const z = computePartialZone(e, 2, 5)
+    const range = contactRange(e, 'penumbra')
+    const z = computePartialZone(e, 2, 5, range)
     expect(z.zone.length).toBeGreaterThan(0)
+    expect(z.outline.length).toBeGreaterThan(0)
     expect(z.isolines.every((i) => i.lines.length > 0)).toBe(true)
+  })
+})
+
+describe('obscuration numerical boundaries', () => {
+  it('handles exact and near-tangency inputs without NaN', () => {
+    for (const r of [0.95, 1, 1.05]) {
+      expect(obscuration(r, 0)).toBeCloseTo(r >= 1 ? 1 : r * r, 10)
+      expect(obscuration(r, 1 + r)).toBe(0)
+      expect(obscuration(r, Math.abs(1 - r))).toBeCloseTo(r >= 1 ? 1 : r * r, 10)
+
+      const nearOuter = obscuration(r, 1 + r - 1e-12)
+      const nearInner = obscuration(r, Math.abs(1 - r) + 1e-12)
+      expect(Number.isNaN(nearOuter)).toBe(false)
+      expect(Number.isNaN(nearInner)).toBe(false)
+      expect(nearOuter).toBeGreaterThanOrEqual(0)
+      expect(nearOuter).toBeLessThanOrEqual(1)
+      expect(nearInner).toBeGreaterThanOrEqual(0)
+      expect(nearInner).toBeLessThanOrEqual(1)
+    }
   })
 })

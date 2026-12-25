@@ -1,4 +1,4 @@
-import type { BesselianElements } from './besselian'
+import { utcMsToT, type BesselianElements } from './besselian'
 
 export type EclipseKind = 'T' | 'A' | 'H'
 
@@ -82,6 +82,11 @@ export function elementsFromCanon(r: CanonRecord): BesselianElements {
 export function sarosFromLunation(lunation: number): number {
   const s = (131 + 38 * (lunation - 335)) % 223
   return s <= 0 ? s + 223 : s
+}
+
+/** Time of greatest eclipse in hours from t0. */
+export function greatestT(e: EclipseSummary): number {
+  return utcMsToT(e.elements, Date.parse(e.greatest.utc))
 }
 
 export function summaryFromCanon(r: CanonRecord): Omit<EclipseSummary, 'cities'> {

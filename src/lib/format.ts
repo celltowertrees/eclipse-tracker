@@ -28,6 +28,12 @@ export function utcDateLong(ms: number): string {
   ).format(ms)
 }
 
+export function utcDateShort(ms: number): string {
+  return fmt('utc-date-short', () =>
+    new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', day: '2-digit', month: 'short', year: 'numeric' }),
+  ).format(ms)
+}
+
 /** Local wall-clock time, e.g. "12:05:08 GMT+2", with the day appended when it differs from the UTC day. */
 export function localTime(ms: number, tz: string | null): string {
   if (!tz) return '—'

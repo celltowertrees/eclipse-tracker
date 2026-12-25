@@ -1,13 +1,11 @@
 // Region where the eclipse is visible (partially), plus lines of equal magnitude,
 // from a global grid of maximum visible magnitude contoured with d3-contour.
 
-import { contours } from 'd3-contour'
-import { elementsAt, type BesselianElements } from './besselian'
+import { contours, type ContourMultiPolygon } from 'd3-contour'
+import { RAD, elementsAt, type BesselianElements } from './besselian'
 import { ephemerisLonCorrection, makeObserver } from './earth'
 import type { LonLat } from './geo'
 import { contactRange } from './shadow'
-
-const RAD = Math.PI / 180
 
 export interface PartialZone {
   /** Polygons (each an array of rings) where the eclipse is visible */
@@ -21,8 +19,13 @@ export interface PartialZone {
 export const ISOLINE_LEVELS = [0.2, 0.4, 0.6, 0.8]
 const FLOOR = -0.3
 
-export function computePartialZone(e: BesselianElements, stepDeg = 1, stepMin = 3): PartialZone {
-  const range = contactRange(e, 'penumbra')
+export function computePartialZone(
+  e: BesselianElements,
+  stepDeg = 1,
+  stepMin = 3,
+  penumbraRange: [number, number] | null = contactRange(e, 'penumbra'),
+): PartialZone {
+  const range = penumbraRange
   if (!range) return { zone: [], outline: [], isolines: [] }
 
   // Precompute the elements at each time sample.
@@ -67,10 +70,10 @@ export function computePartialZone(e: BesselianElements, stepDeg = 1, stepMin = 
   ]
   const onEdge = ([px, py]: number[]) => px <= 0.5 || px >= nx - 0.5 || py <= 0.5 || py >= ny - 0.5
 
-  const zone = gen.thresholds([0])(Array.from(values))[0].coordinates.map((poly) => poly.map((ring) => ring.map(toLonLat)))
+  const [zoneContour, ...isoContours] = gen.thresholds([0, ...ISOLINE_LEVELS])(Array.from(values))
+  const zone = zoneContour.coordinates.map((poly) => poly.map((ring) => ring.map(toLonLat)))
 
-  const linesAt = (level: number): LonLat[][] => {
-    const mp = gen.thresholds([level])(Array.from(values))[0]
+  const extractLines = (mp: ContourMultiPolygon): LonLat[][] => {
     const lines: LonLat[][] = []
     for (const poly of mp.coordinates) {
       for (const ring of poly) {
@@ -91,8 +94,8 @@ export function computePartialZone(e: BesselianElements, stepDeg = 1, stepMin = 
     return lines
   }
 
-  const outline = linesAt(0)
-  const isolines = ISOLINE_LEVELS.map((magnitude) => ({ magnitude, lines: linesAt(magnitude) }))
+  const outline = extractLines(zoneContour)
+  const isolines = ISOLINE_LEVELS.map((magnitude, i) => ({ magnitude, lines: extractLines(isoContours[i]) }))
 
   return { zone, outline, isolines }
 }

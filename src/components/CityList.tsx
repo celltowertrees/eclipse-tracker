@@ -6,7 +6,8 @@ import { useStore } from '../store'
 export default function CityList() {
   const selected = useStore((s) => s.selected)
   const pin = useStore((s) => s.pin)
-  const { setPin, flyTo } = useStore.getState()
+  const setPin = useStore((s) => s.setPin)
+  const flyTo = useStore((s) => s.flyTo)
 
   const rows = useMemo(() => {
     if (!selected) return []

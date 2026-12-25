@@ -1,25 +1,33 @@
 import { useEffect } from 'react'
-import { tToUtcMs, utcMsToT } from '../astro/besselian'
+import { tToUtcMs } from '../astro/besselian'
+import { greatestT } from '../astro/catalog'
 import { utcTime } from '../lib/format'
 import { useStore } from '../store'
 
 const SPEEDS = [60, 300, 600, 1800]
+const MAX_FRAME_DT_MS = 100
 
 export default function Timeline() {
   const selected = useStore((s) => s.selected)
   const range = useStore((s) => s.geometry?.penumbraRange ?? null)
   const umbra = useStore((s) => s.geometry?.umbraRange ?? null)
+  const error = useStore((s) => s.error)
   const t = useStore((s) => s.t)
   const playing = useStore((s) => s.playing)
   const speed = useStore((s) => s.speed)
-  const { setT, setPlaying, setSpeed } = useStore.getState()
+  const setT = useStore((s) => s.setT)
+  const setPlaying = useStore((s) => s.setPlaying)
+  const setSpeed = useStore((s) => s.setSpeed)
+  const select = useStore((s) => s.select)
+  const init = useStore((s) => s.init)
 
   useEffect(() => {
     if (!playing || !range) return
     let last = performance.now()
     let raf = requestAnimationFrame(function tick(now) {
-      const dtHours = ((now - last) / 1000) * (useStore.getState().speed / 3600)
+      const dtMs = Math.min(MAX_FRAME_DT_MS, Math.max(0, now - last))
       last = now
+      const dtHours = (dtMs / 1000) * (useStore.getState().speed / 3600)
       let next = useStore.getState().t + dtHours
       if (next > range[1]) next = range[0]
       setT(next)
@@ -28,10 +36,21 @@ export default function Timeline() {
     return () => cancelAnimationFrame(raf)
   }, [playing, range, setT])
 
+  if (error && !range) {
+    return (
+      <div className="timeline timeline--loading" role="alert">
+        <span>{error}</span>
+        <button className="btn" onClick={() => void (selected ? select(selected.id) : init())}>
+          Retry
+        </button>
+      </div>
+    )
+  }
+
   if (!selected || !range) return <div className="timeline timeline--loading">Computing path…</div>
 
   const e = selected.elements
-  const tGreatest = utcMsToT(e, Date.parse(selected.greatest.utc))
+  const tGreatest = greatestT(selected)
   const pct = (x: number) => `${((x - range[0]) / (range[1] - range[0])) * 100}%`
 
   return (

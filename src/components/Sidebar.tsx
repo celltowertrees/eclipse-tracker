@@ -6,7 +6,6 @@ import LocationCard from './LocationCard'
 
 function Overview() {
   const e = useStore((s) => s.selected)
-  const loading = useStore((s) => s.loading)
   const flyTo = useStore((s) => s.flyTo)
   if (!e) return null
   const ms = Date.parse(e.greatest.utc)
@@ -47,7 +46,6 @@ function Overview() {
       <button className="linklike" onClick={() => flyTo(e.greatest.lat, e.greatest.lon, 4)}>
         ◎ Greatest eclipse at {latLon(e.greatest.lat, e.greatest.lon)} · Sun {Math.round(e.greatest.alt)}° high
       </button>
-      {loading && <p className="muted small">Computing path…</p>}
     </section>
   )
 }

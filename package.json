@@ -9,7 +9,8 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "build:catalog": "tsx scripts/build-catalog.ts",
-    "test": "vitest run"
+    "test": "vitest run",
+    "check": "oxlint && tsc -b && vitest run"
   },
   "dependencies": {
     "d3-contour": "^4.0.2",
