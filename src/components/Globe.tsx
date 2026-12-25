@@ -1,5 +1,5 @@
 import * as maplibregl from 'maplibre-gl'
-import type { Map as MLMap } from 'maplibre-gl'
+import type { Map as MLMap, PaddingOptions } from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 // Bundle MapLibre's tile worker (and its shared chunk) as a proper worker entry.
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
@@ -12,16 +12,38 @@ import { useStore } from '../store'
 
 maplibregl.setWorkerUrl(maplibreWorkerUrl)
 
-/** Whole-globe zooms are tuned for a ~900px-wide view; shrink them on small screens. */
-function fitZoom(map: MLMap, zoom: number): number {
-  if (zoom > 3) return zoom
-  const size = Math.min(map.getContainer().clientWidth, map.getContainer().clientHeight)
-  return Math.max(0.2, zoom + Math.log2(Math.min(1, size / 700)))
+interface GlobeProps {
+  isMobile: boolean
+  panelOpen: boolean
 }
 
-export default function Globe() {
+function cameraPadding(isMobile: boolean, panelOpen: boolean): PaddingOptions {
+  if (isMobile) return { left: 12, right: 12, top: 68, bottom: 152 }
+  return { left: panelOpen ? 388 : 20, right: 20, top: 20, bottom: 112 }
+}
+
+/** Tune whole-globe zoom so the sphere fills the visible padded viewport comfortably. */
+function fitZoom(map: MLMap, zoom: number, padding: PaddingOptions): number {
+  if (zoom > 3) return zoom
+  const el = map.getContainer()
+  const availW = Math.max(240, el.clientWidth - (padding.left ?? 0) - (padding.right ?? 0))
+  const availH = Math.max(240, el.clientHeight - (padding.top ?? 0) - (padding.bottom ?? 0))
+  const size = Math.min(availW, availH)
+  const boosted = zoom + 0.4
+  return Math.max(0.35, boosted + Math.log2(Math.min(1.1, size / 680)))
+}
+
+export default function Globe({ isMobile, panelOpen }: GlobeProps) {
   const container = useRef<HTMLDivElement>(null)
+  const mapRef = useRef<MLMap | null>(null)
+  const paddingRef = useRef<PaddingOptions>(cameraPadding(isMobile, panelOpen))
   const [mapError, setMapError] = useState<string | null>(null)
+
+  useEffect(() => {
+    const next = cameraPadding(isMobile, panelOpen)
+    paddingRef.current = next
+    mapRef.current?.easeTo({ padding: next, duration: 260 })
+  }, [isMobile, panelOpen])
 
   useEffect(() => {
     let disposed = false
@@ -32,7 +54,7 @@ export default function Globe() {
         container: container.current!,
         style: theme.style,
         center: [0, 20],
-        zoom: 1.4,
+        zoom: 1.8,
         attributionControl: { compact: true },
       })
     } catch (err) {
@@ -45,8 +67,9 @@ export default function Globe() {
       }
     }
 
+    mapRef.current = map
     map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right')
-    map.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'top-left')
+    map.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'top-right')
 
     if (import.meta.env.DEV) (window as unknown as { __map?: MLMap }).__map = map
     let ready = false
@@ -102,7 +125,14 @@ export default function Globe() {
         setSourceData(map, shadowFeatures(s.selected, s.t))
       }
       if (s.fly && s.fly !== prev.fly) {
-        map.flyTo({ center: [s.fly.lon, s.fly.lat], zoom: fitZoom(map, s.fly.zoom), speed: 1.2, essential: true })
+        const pad = paddingRef.current
+        map.flyTo({
+          center: [s.fly.lon, s.fly.lat],
+          zoom: fitZoom(map, s.fly.zoom, pad),
+          padding: pad,
+          speed: 1.2,
+          essential: true,
+        })
       }
       if (s.pin !== prev.pin) {
         if (s.pin) pinMarker.setLngLat([s.pin.lon, s.pin.lat]).addTo(map)
@@ -111,11 +141,21 @@ export default function Globe() {
     })
 
     const initial = useStore.getState()
-    if (initial.fly) map.jumpTo({ center: [initial.fly.lon, initial.fly.lat], zoom: fitZoom(map, initial.fly.zoom) })
+    if (initial.fly) {
+      const pad = paddingRef.current
+      map.jumpTo({
+        center: [initial.fly.lon, initial.fly.lat],
+        zoom: fitZoom(map, initial.fly.zoom, pad),
+        padding: pad,
+      })
+    } else {
+      map.setPadding(paddingRef.current)
+    }
     if (initial.pin) pinMarker.setLngLat([initial.pin.lon, initial.pin.lat]).addTo(map)
 
     return () => {
       disposed = true
+      mapRef.current = null
       unsub()
       offScheme()
       pinMarker.remove()

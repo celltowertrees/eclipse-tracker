@@ -1,97 +1,87 @@
-import { duration, KIND_LABEL, latLon, utcDateLong, utcTime } from '../lib/format'
+import { useState } from 'react'
+import type { EclipseKind } from '../astro/catalog'
+import { KIND_LABEL, utcDateShort } from '../lib/format'
+import { locateUser } from '../lib/locate'
 import { useStore } from '../store'
 import CityList from './CityList'
-import EclipseSelect from './EclipseSelect'
+import EclipseSelect, { type KindFilter } from './EclipseSelect'
+import { EclipseLogo, LocateIcon, PanelToggleIcon } from './Icons'
 import LocationCard from './LocationCard'
+import Overview from './Overview'
 
-function Overview() {
-  const e = useStore((s) => s.selected)
-  const flyTo = useStore((s) => s.flyTo)
-  if (!e) return null
-  const ms = Date.parse(e.greatest.utc)
-  return (
-    <section className="card">
-      <header className="card__header">
-        <div>
-          <span className={`badge badge--${e.kind}`}>{KIND_LABEL[e.kind]} solar eclipse</span>
-          <h2>{utcDateLong(ms)}</h2>
-        </div>
-      </header>
-      <dl className="stats stats--grid">
-        <div>
-          <dt>Greatest eclipse</dt>
-          <dd>{utcTime(ms)} UTC</dd>
-        </div>
-        <div>
-          <dt>Max duration</dt>
-          <dd>{duration(e.greatest.durationS)}</dd>
-        </div>
-        <div>
-          <dt>Path width</dt>
-          <dd>{Math.round(e.greatest.pathWidthKm)} km</dd>
-        </div>
-        <div>
-          <dt>Magnitude</dt>
-          <dd>{e.magnitude.toFixed(4)}</dd>
-        </div>
-        <div>
-          <dt>Gamma</dt>
-          <dd>{e.gamma.toFixed(4)}</dd>
-        </div>
-        <div>
-          <dt>Saros</dt>
-          <dd>{e.saros}</dd>
-        </div>
-      </dl>
-      <button className="linklike" onClick={() => flyTo(e.greatest.lat, e.greatest.lon, 4)}>
-        ◎ Greatest eclipse at {latLon(e.greatest.lat, e.greatest.lon)} · Sun {Math.round(e.greatest.alt)}° high
-      </button>
-    </section>
-  )
+interface SidebarProps {
+  open: boolean
+  onToggleOpen: () => void
+  kinds: KindFilter
+  onToggleKind: (kind: EclipseKind) => void
 }
 
-function Legend() {
-  const e = useStore((s) => s.selected)
-  const kind = e?.kind ?? 'T'
-  return (
-    <ul className="legend">
-      <li>
-        <span className={`swatch swatch--${kind}`} /> Path of {kind === 'A' ? 'annularity' : 'totality'}
-      </li>
-      <li>
-        <span className="swatch swatch--zone" /> Partial eclipse visible
-      </li>
-      <li>
-        <span className="swatch swatch--iso" /> Magnitude 0.2 – 0.8
-      </li>
-      <li>
-        <span className="swatch swatch--shadow" /> Moon’s shadow (live)
-      </li>
-    </ul>
-  )
-}
+export default function Sidebar({ open, onToggleOpen, kinds, onToggleKind }: SidebarProps) {
+  const selected = useStore((s) => s.selected)
+  const [locateMsg, setLocateMsg] = useState<string | null>(null)
 
-export default function Sidebar() {
+  if (!open) {
+    return (
+      <div className="panel-collapsed">
+        <button type="button" className="map-pill map-pill--brand" onClick={onToggleOpen} aria-label="Open inspector panel">
+          <EclipseLogo size={18} />
+          <span className="panel-collapsed__title">
+            {selected ? `${utcDateShort(Date.parse(`${selected.id}T00:00:00Z`))} · ${KIND_LABEL[selected.kind]}` : 'Eclipse Tracker'}
+          </span>
+          <PanelToggleIcon size={15} className="panel-collapsed__icon" />
+        </button>
+      </div>
+    )
+  }
+
   return (
-    <aside className="sidebar">
-      <header className="brand">
-        <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true">
-          <circle className="brand__sun" cx="16" cy="16" r="13" />
-          <circle className="brand__moon" cx="19" cy="14" r="12" />
-        </svg>
-        <h1>Eclipse Tracker</h1>
-      </header>
-      <EclipseSelect />
-      <Overview />
-      <h3 className="section-title">Your location</h3>
-      <LocationCard />
-      <h3 className="section-title">Along the path</h3>
-      <CityList />
-      <Legend />
-      <footer className="credits">
-        Eclipse Predictions by Fred Espenak, NASA’s GSFC (Five Millennium Canon, Espenak &amp; Meeus). Map © OpenStreetMap contributors,
-        OpenFreeMap, Natural Earth. Times are geometric predictions (±few s); lunar limb profile is not modelled.
-      </footer>
+    <aside className="sidebar" aria-label="Eclipse details">
+      <div className="sidebar__top">
+        <header className="brand">
+          <div className="brand__id">
+            <EclipseLogo size={22} />
+            <h1>Eclipse Tracker</h1>
+          </div>
+          <div className="brand__actions">
+            <button
+              type="button"
+              className="btn btn--ghost btn--icon-sm"
+              onClick={() => locateUser(setLocateMsg)}
+              aria-label="Use my location"
+              title="Use my location"
+            >
+              <LocateIcon size={15} />
+            </button>
+            <button
+              type="button"
+              className="btn btn--ghost btn--icon-sm"
+              onClick={onToggleOpen}
+              aria-label="Collapse panel"
+              title="Collapse panel"
+            >
+              <PanelToggleIcon size={15} />
+            </button>
+          </div>
+        </header>
+        {locateMsg && <p className="locate-msg">{locateMsg}</p>}
+        <EclipseSelect kinds={kinds} onToggleKind={onToggleKind} />
+      </div>
+
+      <div className="sidebar__body">
+        <Overview />
+        <LocationCard onLocateStatus={setLocateMsg} />
+        <div className="section-block">
+          <div className="section-header">
+            <h3 className="section-title">Along the path</h3>
+            <span className="section-hint">Click globe to pin any spot</span>
+          </div>
+          <CityList />
+        </div>
+        <footer className="credits">
+          Predictions by Fred Espenak, NASA GSFC (Five Millennium Canon, Espenak &amp; Meeus). Map © OpenStreetMap contributors, OpenFreeMap,
+          Natural Earth. Geometric times (±few s; lunar limb not modelled).
+        </footer>
+      </div>
     </aside>
   )
 }

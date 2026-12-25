@@ -3,7 +3,11 @@ import { localCircumstances } from '../astro/local'
 import { duration, localTime, timeZoneAt } from '../lib/format'
 import { useStore } from '../store'
 
-export default function CityList() {
+interface CityListProps {
+  onSelectCity?: () => void
+}
+
+export default function CityList({ onSelectCity }: CityListProps) {
   const selected = useStore((s) => s.selected)
   const pin = useStore((s) => s.pin)
   const setPin = useStore((s) => s.setPin)
@@ -17,7 +21,9 @@ export default function CityList() {
   }, [selected])
 
   if (!selected) return null
-  if (!rows.length) return <p className="hint">No major cities see this eclipse — the path is almost entirely over ocean or polar regions.</p>
+  if (!rows.length) {
+    return <p className="hint">No major cities lie along this path — it crosses mostly ocean or polar regions.</p>
+  }
 
   return (
     <ul className="cities">
@@ -27,19 +33,23 @@ export default function CityList() {
         return (
           <li key={`${city.name}-${city.lat}`}>
             <button
+              type="button"
               className={`city${active ? ' city--active' : ''}`}
               onClick={() => {
                 setPin({ lat: city.lat, lon: city.lon, label: `${city.name}, ${city.country}` })
                 flyTo(city.lat, city.lon, 6)
+                onSelectCity?.()
               }}
             >
-              <span className="city__name">
-                {city.name}
-                <span className="muted">{city.country}</span>
+              <span className="city__main">
+                <span className="city__name">
+                  {city.name}
+                  <span className="city__country">{city.country}</span>
+                </span>
+                <span className="city__time">{lc.max ? localTime(lc.max.utcMs, tz) : '—'}</span>
               </span>
-              <span className="city__time">{lc.max ? localTime(lc.max.utcMs, tz) : '—'}</span>
               <span className={`city__dur city__dur--${lc.type}`}>
-                {central ? duration(lc.centralDuration) : `${Math.round(lc.obscuration * 100)}% partial`}
+                {central ? duration(lc.centralDuration) : `${Math.round(lc.obscuration * 100)}%`}
               </span>
             </button>
           </li>

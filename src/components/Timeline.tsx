@@ -3,11 +3,17 @@ import { tToUtcMs } from '../astro/besselian'
 import { greatestT } from '../astro/catalog'
 import { utcTime } from '../lib/format'
 import { useStore } from '../store'
+import { PauseIcon, PlayIcon } from './Icons'
 
-const SPEEDS = [60, 300, 600, 1800]
+const SPEEDS = [60, 300, 600, 1800] as const
 const MAX_FRAME_DT_MS = 100
 
-export default function Timeline() {
+interface TimelineProps {
+  embedded?: boolean
+  panelOpen?: boolean
+}
+
+export default function Timeline({ embedded = false, panelOpen = true }: TimelineProps) {
   const selected = useStore((s) => s.selected)
   const range = useStore((s) => s.geometry?.penumbraRange ?? null)
   const umbra = useStore((s) => s.geometry?.umbraRange ?? null)
@@ -36,41 +42,86 @@ export default function Timeline() {
     return () => cancelAnimationFrame(raf)
   }, [playing, range, setT])
 
+  useEffect(() => {
+    if (embedded) return
+    const onKey = (ev: KeyboardEvent) => {
+      if (ev.code !== 'Space' || ev.repeat) return
+      const tag = (ev.target as HTMLElement | null)?.tagName
+      if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA' || tag === 'BUTTON') return
+      ev.preventDefault()
+      const state = useStore.getState()
+      const r = state.geometry?.penumbraRange
+      if (!r) return
+      if (!state.playing && state.t >= r[1] - 1e-3) state.setT(r[0])
+      state.setPlaying(!state.playing)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [embedded])
+
+  const cls = embedded ? 'timeline timeline--embedded' : `timeline${panelOpen ? ' timeline--offset' : ''}`
+
   if (error && !range) {
     return (
-      <div className="timeline timeline--loading" role="alert">
+      <div className={`${cls} timeline--loading`} role="alert">
         <span>{error}</span>
-        <button className="btn" onClick={() => void (selected ? select(selected.id) : init())}>
+        <button type="button" className="btn btn--subtle btn--xs" onClick={() => void (selected ? select(selected.id) : init())}>
           Retry
         </button>
       </div>
     )
   }
 
-  if (!selected || !range) return <div className="timeline timeline--loading">Computing path…</div>
+  if (!selected || !range) {
+    return (
+      <div className={`${cls} timeline--loading`}>
+        <span className="spinner" aria-hidden="true" />
+        Computing path…
+      </div>
+    )
+  }
 
   const e = selected.elements
   const tGreatest = greatestT(selected)
-  const pct = (x: number) => `${((x - range[0]) / (range[1] - range[0])) * 100}%`
+  const pct = (x: number) => `${Math.max(0, Math.min(100, ((x - range[0]) / (range[1] - range[0])) * 100))}%`
+  const nextSpeed = () => {
+    const i = SPEEDS.indexOf(speed as (typeof SPEEDS)[number])
+    setSpeed(SPEEDS[(i + 1) % SPEEDS.length])
+  }
 
   return (
-    <div className="timeline">
+    <div className={cls}>
       <button
-        className="btn btn--icon"
+        type="button"
+        className="timeline__play"
         onClick={() => {
           if (!playing && t >= range[1] - 1e-3) setT(range[0])
           setPlaying(!playing)
         }}
-        aria-label={playing ? 'Pause' : 'Play'}
+        aria-label={playing ? 'Pause shadow animation' : 'Play shadow animation'}
       >
-        {playing ? '❚❚' : '▶'}
+        {playing ? <PauseIcon size={14} /> : <PlayIcon size={14} />}
       </button>
+
       <div className="timeline__track">
-        <div className="timeline__clock">
-          <strong>{utcTime(tToUtcMs(e, t))}</strong> UTC
+        <div className="timeline__top">
+          <div className="timeline__clock">
+            <strong>{utcTime(tToUtcMs(e, t))}</strong>
+            <span className="timeline__tz">UTC</span>
+          </div>
+          <button type="button" className="timeline__greatest" onClick={() => setT(tGreatest)} title="Jump to greatest eclipse">
+            Peak {utcTime(tToUtcMs(e, tGreatest))}
+          </button>
         </div>
+
         <div className="timeline__slider">
-          {umbra && <div className="timeline__umbra" style={{ left: pct(umbra[0]), width: `calc(${pct(umbra[1])} - ${pct(umbra[0])})` }} />}
+          {umbra && (
+            <div
+              className={`timeline__umbra timeline__umbra--${selected.kind}`}
+              style={{ left: pct(umbra[0]), width: `calc(${pct(umbra[1])} - ${pct(umbra[0])})` }}
+            />
+          )}
+          <span className="timeline__peak-tick" style={{ left: pct(tGreatest) }} aria-hidden="true" />
           <input
             type="range"
             min={range[0]}
@@ -81,21 +132,24 @@ export default function Timeline() {
             aria-label="Eclipse time"
           />
         </div>
-        <div className="timeline__ends">
-          <span>{utcTime(tToUtcMs(e, range[0]))}</span>
-          <button className="linklike" onClick={() => setT(tGreatest)}>
-            Greatest eclipse {utcTime(tToUtcMs(e, tGreatest))}
-          </button>
-          <span>{utcTime(tToUtcMs(e, range[1]))}</span>
-        </div>
+
+        {!embedded && (
+          <div className="timeline__ends">
+            <span>{utcTime(tToUtcMs(e, range[0]))}</span>
+            <span>{utcTime(tToUtcMs(e, range[1]))}</span>
+          </div>
+        )}
       </div>
-      <select className="select select--small" value={speed} onChange={(ev) => setSpeed(Number(ev.target.value))} aria-label="Playback speed">
-        {SPEEDS.map((s) => (
-          <option key={s} value={s}>
-            {s}×
-          </option>
-        ))}
-      </select>
+
+      <button
+        type="button"
+        className="timeline__speed"
+        onClick={nextSpeed}
+        aria-label={`Playback speed ${speed}x, click to change`}
+        title="Change playback speed"
+      >
+        {speed}×
+      </button>
     </div>
   )
 }
