@@ -98,13 +98,38 @@ describe('path assembly', () => {
   })
 })
 
-describe('polar path (2021 Jun 10)', () => {
-  it('has no path quads spanning a huge longitude range', () => {
+describe('polar and high-latitude paths', () => {
+  it('covers 2021 Jun 10 continuously across the North Pole with compact spherical polygons', () => {
     const p = computePath(get('2021-06-10').elements)
+    expect(p.polygons.some((ring) => ring.some(([, lat]) => lat > 88))).toBe(true)
     for (const ring of p.polygons) {
-      const lons = ring.map((q) => q[0])
-      expect(Math.max(...lons) - Math.min(...lons)).toBeLessThan(90)
+      for (let i = 0; i < ring.length - 1; i++) {
+        for (let j = i + 1; j < ring.length - 1; j++) {
+          expect(haversineKm(ring[i][1], ring[i][0], ring[j][1], ring[j][0])).toBeLessThan(2200)
+        }
+      }
     }
+  })
+
+  it('covers 2026 Aug 12 across the North Pole and all the way to both sunrise/sunset ends', () => {
+    const e = get('2026-08-12')
+    const p = computePath(e.elements)
+    // Reaches past 88.5°N on the polar arc
+    expect(p.polygons.some((ring) => ring.some(([, lat]) => lat > 88.5))).toBe(true)
+    // Covers the Spanish sunset end down past 38°N (southern limit tip)
+    expect(p.polygons.some((ring) => ring.some(([lon, lat]) => lon > 2 && lat < 38.5))).toBe(true)
+    // Covers the Siberian sunrise end down near 75°N
+    expect(p.polygons.some((ring) => ring.some(([lon, lat]) => lon > 112 && lat < 76))).toBe(true)
+    // Penumbra ring around the pole has matching meridian cuts (zero wedge gap)
+    const pen = shadowOutline(e.elements, utcMsToT(e.elements, Date.parse(e.greatest.utc)), 'penumbra')!
+    const polePts = pen.filter(([, lat]) => lat === 90)
+    expect(polePts).toHaveLength(2)
+    expect(Math.abs(polePts[0][0] - polePts[1][0])).toBeCloseTo(360, 6)
+  })
+
+  it('produces swept polygons for non-central one-limit eclipses (2014 Apr 29)', () => {
+    const p = computePath(get('2014-04-29').elements)
+    expect(p.polygons.length).toBeGreaterThan(10)
   })
 })
 

@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from 'react'
 import { normLon } from '../astro/earth'
 import { eclipseFeatures, shadowFeatures } from '../lib/geojson'
 import { addLayers, setSourceData } from '../lib/mapLayers'
+import type { EclipsePolarLayer } from '../lib/polarLayer'
 import { onColorSchemeChange, readMapTheme } from '../lib/theme'
 import { useStore } from '../store'
 
@@ -73,6 +74,7 @@ export default function Globe({ isMobile, panelOpen }: GlobeProps) {
 
     if (import.meta.env.DEV) (window as unknown as { __map?: MLMap }).__map = map
     let ready = false
+    let polarLayer: EclipsePolarLayer | null = null
     const pinEl = document.createElement('div')
     pinEl.className = 'pin-marker'
     const pinMarker = new maplibregl.Marker({ element: pinEl })
@@ -87,11 +89,13 @@ export default function Globe({ isMobile, panelOpen }: GlobeProps) {
         'fog-color': theme.sky,
         'atmosphere-blend': ['interpolate', ['linear'], ['zoom'], 0, 1, 5, 1, 7, 0],
       })
-      addLayers(map, theme)
+      polarLayer = addLayers(map, theme)
       ready = true
       const s = useStore.getState()
       setSourceData(map, eclipseFeatures(s.selected, s.geometry))
       setSourceData(map, shadowFeatures(s.selected, s.t))
+      polarLayer.setEclipse(s.selected, s.geometry)
+      polarLayer.setShadow(s.selected, s.t)
     })
 
     map.on('error', (ev) => {
@@ -101,6 +105,7 @@ export default function Globe({ isMobile, panelOpen }: GlobeProps) {
     const offScheme = onColorSchemeChange(() => {
       theme = readMapTheme()
       ready = false
+      polarLayer = null
       map.setStyle(theme.style, { diff: false })
     })
 
@@ -120,9 +125,11 @@ export default function Globe({ isMobile, panelOpen }: GlobeProps) {
     const unsub = useStore.subscribe((s, prev) => {
       if (ready && (s.selected !== prev.selected || s.geometry !== prev.geometry)) {
         setSourceData(map, eclipseFeatures(s.selected, s.geometry))
+        polarLayer?.setEclipse(s.selected, s.geometry)
       }
       if (ready && (s.t !== prev.t || s.selected !== prev.selected)) {
         setSourceData(map, shadowFeatures(s.selected, s.t))
+        polarLayer?.setShadow(s.selected, s.t)
       }
       if (s.fly && s.fly !== prev.fly) {
         const pad = paddingRef.current

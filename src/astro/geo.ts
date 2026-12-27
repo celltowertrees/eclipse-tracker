@@ -26,9 +26,14 @@ export function closeRing(coords: LonLat[]): LonLat[] {
   const last = ring[ring.length - 1]
   const winding = last[0] - first[0]
   if (Math.abs(winding) > 180) {
+    const wraps = Math.round(winding / 360) || Math.sign(winding)
+    const closedLon = first[0] + wraps * 360
+    if (Math.abs(closedLon - last[0]) > 1e-9 || Math.abs(first[1] - last[1]) > 1e-9) {
+      ring.push([closedLon, first[1]])
+    }
     const meanLat = ring.reduce((s, p) => s + p[1], 0) / ring.length
     const pole = meanLat >= 0 ? 90 : -90
-    ring.push([last[0], pole], [first[0], pole])
+    ring.push([closedLon, pole], [first[0], pole])
   }
   ring.push([ring[0][0], ring[0][1]])
   return ring

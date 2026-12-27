@@ -87,22 +87,24 @@ function limbArc(c: Ctx, from: number, to: number, stepRad: number): LonLat[] {
 }
 
 /**
- * Shadow outline as a closed lon/lat ring (longitudes unwrapped), clipped to the
- * sunlit hemisphere. Returns null if the shadow misses the Earth.
+ * Unclosed shadow outline points on the sunlit hemisphere (raw lon/lat without
+ * Mercator polar-cap routing). Returns null if the shadow misses the Earth.
  */
-export function shadowOutline(e: BesselianElements, t: number, kind: ShadowKind, steps = 144): LonLat[] | null {
+export function shadowOutlinePoints(e: BesselianElements, t: number, kind: ShadowKind, steps = 144): LonLat[] | null {
   const c = context(e, t, kind)
   const dq = TWO_PI / steps
+  // Align k = 0 toward Earth's center so grazing overlaps are never missed between samples.
+  const q0 = Math.atan2(-c.E.x, -c.E.y)
   const on: boolean[] = []
-  for (let k = 0; k < steps; k++) on.push(edgeOnDisk(c, k * dq) >= 0)
+  for (let k = 0; k < steps; k++) on.push(edgeOnDisk(c, q0 + k * dq) >= 0)
 
   if (on.every(Boolean)) {
     const pts: LonLat[] = []
     for (let k = 0; k < steps; k++) {
-      const p = edgeGeo(c, k * dq)
+      const p = edgeGeo(c, q0 + k * dq)
       if (p) pts.push(p)
     }
-    return closeRing(pts)
+    return pts.length >= 3 ? pts : null
   }
   if (!on.some(Boolean)) return null
 
@@ -114,20 +116,29 @@ export function shadowOutline(e: BesselianElements, t: number, kind: ShadowKind,
   for (let i = 0; i < steps; i++) {
     const k = (start + i) % steps
     if (!on[k]) continue
-    const p = edgeGeo(c, k * dq)
+    const p = edgeGeo(c, q0 + k * dq)
     if (p) pts.push(p)
     const kn = (k + 1) % steps
     if (!on[kn]) {
       // Exit through the limb; find where the edge comes back on.
-      const exitA = limbCrossing(c, k * dq, k * dq + dq)
+      const exitA = limbCrossing(c, q0 + k * dq, q0 + (k + 1) * dq)
       let j = kn
       while (!on[j]) j = (j + 1) % steps
-      const qOff = (j - 1) * dq
-      const entryA = limbCrossing(c, j * dq, qOff)
+      const qOff = q0 + (j - 1) * dq
+      const entryA = limbCrossing(c, q0 + j * dq, qOff)
       pts.push(...limbArc(c, exitA, entryA, (3 * Math.PI) / 180))
     }
   }
-  return closeRing(pts)
+  return pts.length >= 3 ? pts : null
+}
+
+/**
+ * Shadow outline as a closed lon/lat ring (longitudes unwrapped), clipped to the
+ * sunlit hemisphere. Returns null if the shadow misses the Earth.
+ */
+export function shadowOutline(e: BesselianElements, t: number, kind: ShadowKind, steps = 144): LonLat[] | null {
+  const pts = shadowOutlinePoints(e, t, kind, steps)
+  return pts ? closeRing(pts) : null
 }
 
 /** Day/night terminator (where ζ = 0) at time t, as an unwrapped line. */

@@ -73,6 +73,21 @@ describe('closeRing', () => {
     expect(ring[0]).toEqual(ring[ring.length - 1])
   })
 
+  it('closes unclosed polar rings across the final meridian step without a wedge gap', () => {
+    // Mimics shadowOutline where last point is ~5° short of first - 360°.
+    const ring = closeRing([
+      [10, 35],
+      [-90, 35],
+      [-170, 35],
+      [100, 35],
+      [15, 35],
+    ])
+    const polePts = ring.filter(([, lat]) => lat === 90)
+    expect(polePts).toHaveLength(2)
+    expect(Math.abs(polePts[0][0] - polePts[1][0])).toBeCloseTo(360, 9)
+    expect(ring[0]).toEqual(ring[ring.length - 1])
+  })
+
   it('returns fewer than 3 points unmodified', () => {
     const pts: LonLat[] = [
       [0, 0],
